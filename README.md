@@ -4,7 +4,7 @@
 
 # Wchat
 
-Cliente de escritorio no oficial para Windows: mensajes, llamadas de voz, estados y canales, con **varias cuentas abiertas a la vez**. Wchat guarda tus chats solo en tu computadora, sin servidores propios.
+Cliente de escritorio no oficial para Windows: mensajes, llamadas, videollamadas, estados y canales, con **varias cuentas abiertas a la vez**. Wchat guarda tus chats solo en tu computadora, sin servidores propios.
 
 Está hecho en Rust con [Tauri 2](https://tauri.app). La conexión y el cifrado los pone la librería [`whatsapp-rust`](https://github.com/oxidezap/whatsapp-rust).
 
@@ -14,12 +14,21 @@ Está hecho en Rust con [Tauri 2](https://tauri.app). La conexión y el cifrado 
 
 > **Aviso.** Es un proyecto independiente: no está afiliado a Meta ni avalado por ella. Usar un cliente no oficial puede ir contra las condiciones del servicio y causar la suspensión de tu cuenta.
 
-Este repositorio trae el código, no un instalador listo para descargar. Para usar la app, primero hay que [compilarla](#compilar-en-windows).
-
 Las personas, los números y los mensajes que salen en las fotos son inventados.
+
+## Descargar
+
+**[Descargar Wchat](https://github.com/TecnoGM-dev/Wchat/releases/latest)** para Windows 10 y 11 de 64 bits.
+
+1. En esa página, baja el archivo que termina en `x64-setup.exe` y ábrelo.
+2. El instalador no está firmado, así que Windows puede avisar que protegió tu equipo. Elige **Más información** y luego **Ejecutar de todas formas**.
+3. Sigue los pasos. No pide permisos de administrador.
+
+Para actualizar, baja el instalador nuevo y ábrelo. Se conservan tus cuentas, chats y ajustes.
 
 ## Contenido
 
+- [Descargar](#descargar)
 - [Empezar: vincular tu teléfono](#empezar-vincular-tu-teléfono)
 - [Varias cuentas](#varias-cuentas)
 - [La barra y la lista de chats](#la-barra-y-la-lista-de-chats)
@@ -32,7 +41,7 @@ Las personas, los números y los mensajes que salen en las fotos son inventados.
 - [Información del contacto o del grupo](#información-del-contacto-o-del-grupo)
 - [Estados](#estados)
 - [Canales](#canales)
-- [Llamadas](#llamadas)
+- [Llamadas y videollamadas](#llamadas-y-videollamadas)
 - [Ver fotos y documentos](#ver-fotos-y-documentos)
 - [Configuración](#configuración)
 - [El icono junto al reloj](#el-icono-junto-al-reloj)
@@ -240,8 +249,8 @@ Para quitar a alguien antes de crearlo, haz clic en la **✕** junto a su nombre
 | | Botón | Qué hace |
 | --- | --- | --- |
 | 1 | **Foto y nombre** | Abre la información del contacto o del grupo. |
-| 2 | **Videollamada** | Todavía no está disponible. Te ofrece hacer una llamada de voz. |
-| 3 | **Llamada** | Empieza una llamada de voz. |
+| 2 | **Videollamada** | Llama con video. |
+| 3 | **Llamada** | Llama solo con voz. En los grupos no salen estos dos botones. |
 | 4 | **Buscar** | Busca palabras dentro de este chat. |
 | 5 | **Más opciones** | Abre el menú del chat. |
 | 6 | **Emojis** | Emojis, GIF y stickers. |
@@ -490,7 +499,70 @@ Con clic derecho sobre un canal:
 | **Silenciar** o **Activar notificaciones** | Quita o pone los avisos. |
 | **Dejar de seguir** | Lo quita de tu lista. Pide confirmación. |
 
-## Llamadas
+## Llamadas y videollamadas
+
+Para llamar, abre el chat de la persona y usa los botones de arriba: la cámara llama con video y el teléfono solo con voz.
+
+### Cuando te llaman
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/entrante-video.webp" alt="Aviso de videollamada entrante con tres botones"></td>
+    <td valign="top">
+
+1. **Contestar con video.** Solo sale en las videollamadas.
+2. **Contestar.** En una videollamada, contesta con tu cámara apagada.
+3. **Rechazar.** También con <kbd>Esc</kbd>.
+
+</td>
+  </tr>
+</table>
+
+Si contestas mientras estás en otra llamada, la primera se cuelga.
+
+### En una videollamada
+
+<p align="center">
+  <img src="docs/img/videollamada.webp" alt="Videollamada en curso con cada botón numerado" width="90%">
+</p>
+
+| | Botón | Qué hace |
+| --- | --- | --- |
+| 1 | **Silenciar el micrófono** | Dejan de oírte. Otro clic lo vuelve a activar. |
+| 2 | **Apagar la cámara** | Dejan de verte y la llamada sigue. Otro clic la enciende. |
+| 3 | **Cambiar de cámara** | Pasa a la siguiente. Solo sale si tienes más de una. |
+| 4 | **Girar la imagen** | Endereza el video de la otra persona si se ve de lado. |
+| 5 | **Colgar** | Termina la llamada. |
+
+La calidad se ajusta sola a tu internet. Si cierras la ventana, la cámara se apaga y la llamada sigue con voz.
+
+### En una llamada de voz
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/llamada.webp" alt="Llamada de voz en curso con cada botón numerado"></td>
+    <td width="50%" valign="top"><img src="docs/img/piden-video.webp" alt="Aviso de que la otra persona quiere pasar a videollamada"></td>
+  </tr>
+  <tr>
+    <td valign="top">
+
+1. **Silenciar el micrófono.**
+2. **Pasar a videollamada.** Enciende tu cámara y le pide a la otra persona que acepte el video.
+3. **Colgar.**
+
+</td>
+    <td valign="top">
+
+Si la otra persona quiere pasar a video, sale este aviso:
+
+- **Encender cámara.** Acepta y manda tu imagen.
+- **Ahora no.** Sigues solo con voz.
+
+</td>
+  </tr>
+</table>
+
+### Historial
 
 <p align="center">
   <img src="docs/img/llamadas.webp" alt="Historial de llamadas" width="80%">
@@ -499,24 +571,9 @@ Con clic derecho sobre un canal:
 | | Botón | Qué hace |
 | --- | --- | --- |
 | 1 | **Sincronizar con el teléfono** | Trae el historial de llamadas de tu teléfono. |
-| 2 | **Llamar** | Llama a esa persona. |
+| 2 | **Llamar** | Llama otra vez a esa persona. Si fue videollamada, el botón es una cámara y llama con video. |
 
 Haz clic en el nombre para abrir su chat. Las llamadas perdidas salen en rojo.
-
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="docs/img/llamada.webp" alt="Llamada en curso"></td>
-    <td width="50%" valign="top">
-      <img src="docs/img/entrante.webp" alt="Aviso de llamada entrante">
-      <br><br>
-
-**En una llamada:** el botón 1 silencia tu micrófono y el 2 cuelga.
-
-**Cuando te llaman:** el verde contesta y el rojo rechaza. También puedes rechazar con <kbd>Esc</kbd>.
-
-</td>
-  </tr>
-</table>
 
 ## Ver fotos y documentos
 
@@ -545,7 +602,7 @@ También muestra PDF, Word, Excel, PowerPoint, texto y el contenido de un ZIP:
 
 <table>
   <tr>
-    <td width="48%" valign="top"><img src="docs/img/config-general.webp" alt="Configuración: mensajes rápidos, avisos, sincronización, versión y cuenta"></td>
+    <td width="48%" valign="top"><img src="docs/img/config-general.webp" alt="Configuración: mensajes rápidos, avisos, videollamadas, sincronización, versión y cuenta"></td>
     <td valign="top">
 
 **General**
@@ -553,18 +610,25 @@ También muestra PDF, Word, Excel, PowerPoint, texto y el contenido de un ZIP:
 - **Nuevo mensaje rápido.** Agrega uno. El lápiz cambia los que ya tienes.
 - **Avisos de mensajes y llamadas.** Muestra las notificaciones de Windows.
 - **Sincronizar agenda de contactos.** Trae los nombres de tu teléfono.
+- **Cámara.** Elige cuál usar en las videollamadas.
+- **Probar cámara.** Te muestra tu imagen como la verá la otra persona.
 - **Seguir sincronizando al cerrar la ventana.** La app se queda junto al reloj y siguen llegando los mensajes.
 - **Abrir al iniciar Windows.** Arranca sola al prender la computadora.
 - **Anclar a la barra de tareas.** Deja el icono fijo. Windows te pide confirmarlo.
 - **Salir de Wchat.** Cierra la app por completo.
-- **Actualizar automáticamente al cerrar la ventana.** Instala la versión nueva cuando no la estás usando.
-- **Buscar actualizaciones.** Revisa en ese momento si hay una versión nueva.
+- **Ver versiones nuevas.** Abre la página de descargas.
 
 Los botones de **Cuenta** están explicados en [Varias cuentas](#varias-cuentas).
 
 </td>
   </tr>
 </table>
+
+Así se ve la prueba de la cámara. La imagen no sale de tu computadora:
+
+<p align="center">
+  <img src="docs/img/probar-camara.webp" alt="Prueba de la cámara en Configuración, con la imagen y su tamaño" width="70%">
+</p>
 
 <table>
   <tr>
@@ -642,7 +706,7 @@ Los chats se guardan **sin cifrar**: quien pueda entrar a tu sesión de Windows 
 
 ## Lo que todavía no hace
 
-- Videollamadas.
+- Llamar a un grupo.
 - Votar en encuestas. Puedes crearlas y verlas, pero se vota en el teléfono.
 - Seguir canales nuevos o publicar en ellos. Se hace en el teléfono.
 - Buscar GIF en internet.
@@ -656,18 +720,26 @@ cargo install tauri-cli --version 2.13.1 --locked
 cargo tauri build --bundles nsis
 ```
 
-El instalador queda en `target\release\bundle\nsis`. No pide permisos de administrador y tiene tres casillas: icono en el escritorio, anclar a la barra de tareas y abrir al iniciar Windows. Al instalar una versión nueva encima, se conservan tus cuentas, chats y ajustes.
+El instalador queda en `target\release\bundle\nsis`. Tiene tres casillas: icono en el escritorio, anclar a la barra de tareas y abrir al iniciar Windows.
 
-### Actualizaciones
+### Publicar una versión en GitHub
+
+GitHub compila y prueba el instalador con cada cambio. Para publicarlo en [Releases](https://github.com/TecnoGM-dev/Wchat/releases):
+
+1. Cambia la versión en `Cargo.toml` y las novedades en `NOTAS.txt`.
+2. Corre `cargo check`, que pone la misma versión en `Cargo.lock`, y sube los cambios.
+3. Sube una etiqueta con esa versión: `git tag v1.1.1` y `git push origin v1.1.1`.
+
+### Actualizar desde una carpeta
 
 <table>
   <tr>
     <td width="42%" valign="top"><img src="docs/img/actualizacion.webp" alt="Aviso de que hay una versión nueva lista"></td>
     <td valign="top">
 
-`tools\build.ps1` compila el código que está en `C:\Wchat\src\Wchat` y deja cada versión en `C:\Wchat\actualizaciones`. Las copias instaladas revisan esa carpeta al abrir y cada 10 minutos.
+`tools\build.ps1` compila el código que está en `C:\Wchat\src\Wchat` y deja cada versión en `C:\Wchat\actualizaciones`. Si esa carpeta existe, Wchat la revisa al abrir y cada 10 minutos.
 
-Cuando hay una versión nueva sale este aviso. Haz clic en él para instalarla.
+Cuando hay una versión nueva sale este aviso. Haz clic en él para instalarla, o se instala sola al cerrar la ventana.
 
 Para usar otra carpeta o una dirección https, define la variable `WCHAT_ACTUALIZACIONES`.
 

@@ -37,7 +37,7 @@ struct Manifiesto {
 #[derive(Serialize, Clone)]
 pub struct EstadoActualizacion {
     pub actual: String,
-    /// al-dia, buscando, descargando, lista, instalando, error o sin-instalar.
+    /// al-dia, buscando, descargando, lista, instalando, error, sin-instalar o sin-fuente.
     pub estado: String,
     pub nueva: Option<String>,
     pub notas: String,
@@ -58,7 +58,7 @@ impl Actualizaciones {
         Self {
             estado: Mutex::new(EstadoActualizacion {
                 actual: VERSION.into(),
-                estado: "al-dia".into(),
+                estado: sin_novedad(&fuente()).into(),
                 nueva: None,
                 notas: String::new(),
                 detalle: String::new(),
@@ -77,6 +77,12 @@ fn fuente() -> String {
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| FUENTE_POR_DEFECTO.to_string())
+}
+
+/// Sin versión nueva: está al día, o no hay dónde buscar porque la carpeta no existe (así pasa en un equipo que
+/// instaló la app desde GitHub).
+fn sin_novedad(fuente: &str) -> &'static str {
+    if es_web(fuente) || Path::new(fuente).is_dir() { "al-dia" } else { "sin-fuente" }
 }
 
 /// Se instaló con el instalador (junto al programa está su desinstalador): solo así se puede actualizar sola.
@@ -278,7 +284,7 @@ fn revisar_ya(app: &AppHandle) {
         Ok(Some(m)) => m,
         Ok(None) => {
             publicar(app, |e| {
-                e.estado = "al-dia".into();
+                e.estado = sin_novedad(&fuente).into();
                 e.nueva = None;
             });
             return;
@@ -457,6 +463,9 @@ mod pruebas {
         std::fs::create_dir_all(&dir).unwrap();
         let fuente = dir.to_string_lossy().to_string();
         assert!(leer_manifiesto(&fuente).unwrap().is_none(), "sin version.json no hay nada publicado");
+        assert_eq!(sin_novedad(&fuente), "al-dia");
+        assert_eq!(sin_novedad("https://ejemplo.com"), "al-dia");
+        assert_eq!(sin_novedad(&format!("{fuente}-no-existe")), "sin-fuente");
 
         std::fs::write(dir.join("Wchat_9.9.9_x64-setup.exe"), b"instalador de prueba").unwrap();
         let sha = huella(&dir.join("Wchat_9.9.9_x64-setup.exe")).unwrap();

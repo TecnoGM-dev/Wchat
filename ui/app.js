@@ -25,9 +25,9 @@
     emoji: '<circle cx="12" cy="12" r="9"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>',
     attach: '<path d="M8.5 12.6l6.6-6.6a3.6 3.6 0 0 1 5.1 5.1l-8.2 8.2a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    micOff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path d="M3.5 3.5l17 17"/>',
     send: '<path d="M4 12l16-8-5.5 16-2.8-6.2z"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
-    mute: '<path d="M4 9.5h3.6L12 5.5v13l-4.4-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
     unmute: '<path d="M4 9.5h3.6L12 5.5v13l-4.4-4H4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/>',
     hang: '<path d="M3.5 14.5c4.6-4.6 12.4-4.6 17 0l-2.4 2.9-3.5-1.3v-2.1c-2-.6-4.2-.6-6.2 0v2.1l-3.5 1.3z"/>',
     accept: '<path d="M5.2 3.8h3.6l1.9 4.9-2.3 1.6a11.4 11.4 0 0 0 5.3 5.3l1.6-2.3 4.9 1.9v3.6a2 2 0 0 1-2.1 2A16.9 16.9 0 0 1 3.2 5.9a2 2 0 0 1 2-2.1z"/>',
@@ -4203,7 +4203,7 @@
       b.innerHTML = ico(icono);
       b.title = titulo;
     };
-    boton('#call-mute', true, c.muted ? 'mute' : 'unmute', c.muted ? 'Activar el micrófono' : 'Silenciar', c.muted);
+    boton('#call-mute', true, c.muted ? 'micOff' : 'mic', c.muted ? 'Activar el micrófono' : 'Silenciar el micrófono', c.muted);
     boton('#call-cam', hablando && !isGroup(c.peer || ''), video && !c.camara ? 'videoOff' : 'video', c.camara ? 'Apagar la cámara' : video ? 'Encender la cámara' : 'Pasar a videollamada', video && !c.camara);
     boton('#call-cambiar', video && c.camara && V.varias, 'cambiar', 'Cambiar de cámara');
     boton('#call-girar', imagen, 'girar', 'Girar la imagen');
@@ -6148,7 +6148,8 @@
       invoke('set_actualizar_auto', { on: S.settings.actualizarAuto }).catch(() => {});
     });
     $('#ver-buscar').addEventListener('click', () => {
-      invoke('actualizacion_buscar').catch((err) => toast(String(err)));
+      const enGithub = S.actualizacion && S.actualizacion.estado === 'sin-fuente';
+      (enGithub ? invoke('open_link', { url: 'https://github.com/TecnoGM-dev/Wchat/releases/latest' }) : invoke('actualizacion_buscar')).catch((err) => toast(String(err)));
     });
     const instalarYa = async () => {
       try { await invoke('actualizacion_instalar'); } catch (err) { toast(String(err)); }
@@ -7047,12 +7048,15 @@
       instalando: `Instalando la versión ${a.nueva}… Wchat se volverá a abrir solo.`,
       error: `No se pudo actualizar: ${a.detalle}`,
       'sin-instalar': `Hay una versión ${a.nueva}. Para que se actualice sola, instala Wchat con su instalador.`,
+      'sin-fuente': 'Las versiones nuevas se publican en GitHub.',
     };
     $('#ver-estado').textContent = textos[a.estado] || '';
     const conNotas = !!a.notas && ['lista', 'descargando', 'sin-instalar'].includes(a.estado);
     $('#ver-notas').hidden = !conNotas;
     $('#ver-notas').textContent = conNotas ? `Novedades: ${a.notas}` : '';
     $('#ver-instalar').hidden = a.estado !== 'lista';
+    $('#set-actualizar').parentElement.hidden = a.estado === 'sin-fuente';
+    $('#ver-buscar').textContent = a.estado === 'sin-fuente' ? 'Ver versiones nuevas' : 'Buscar actualizaciones';
     $('#ver-buscar').disabled = a.estado === 'buscando' || a.estado === 'descargando' || a.estado === 'instalando';
     $('#aviso-act').hidden = a.estado !== 'lista';
     $('#aviso-act-titulo').textContent = `Versión ${a.nueva || ''} lista`;
