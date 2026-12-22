@@ -27,9 +27,11 @@ const comprobar = (bien, que) => {
 execFileSync(instalador, ['/S']);
 comprobar(existsSync(programa), 'Se instala');
 
-const app = spawn(programa, {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --use-fake-device-for-media-stream' },
-});
+const ajustes = '--remote-debugging-port=9222 --use-fake-device-for-media-stream';
+// En GitHub los programas corren como administrador, y entonces WebView2 solo acepta estos ajustes si están en el
+// registro de todo el equipo.
+if (process.env.GITHUB_ACTIONS) execFileSync('reg', ['add', 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments', '/v', 'Wchat.exe', '/d', ajustes, '/f']);
+const app = spawn(programa, { stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: ajustes } });
 try {
   const paginas = () => fetch('http://127.0.0.1:9222/json').then((r) => r.json(), () => []);
   const { webSocketDebuggerUrl } = await hasta('abrir la ventana', 60, async () => (await paginas()).find((p) => p.url.startsWith('http://tauri.localhost')));
@@ -93,6 +95,11 @@ try {
   dentro(() => { window.__TAURI__.core.invoke('salir_app'); });
   await hasta('salir', 15, () => app.exitCode !== null);
   comprobar(app.exitCode === 0, 'Sale');
+} catch (e) {
+  console.log(app.exitCode === null ? 'Wchat seguía abierto.' : `Wchat terminó con el código ${app.exitCode}.`);
+  const bitacora = join(process.env.APPDATA, 'mx.com.prismn.wchat', 'bitacora.log');
+  if (existsSync(bitacora)) console.log(readFileSync(bitacora, 'utf8'));
+  throw e;
 } finally {
   app.kill();
 }

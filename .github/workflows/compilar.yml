@@ -65,13 +65,25 @@ jobs:
           cp "target/release/bundle/nsis/Wchat_${version}_x64-setup.exe" archivos/
           cp target/release/Wchat.exe "archivos/Wchat_${version}_x64.exe"
           cd archivos && sha256sum -b *.exe | tee SHA256SUMS.txt
-      - name: Instalar y probar
-        shell: bash
-        run: node tools/prueba-windows.mjs archivos/*-setup.exe prueba.png
       - uses: actions/upload-artifact@v7
         with:
           name: Wchat
           path: archivos
+
+  prueba-instalador:
+    name: Instalar y probar
+    needs: instalador
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Wchat
+          path: archivos
+      - name: Instalar y probar
+        shell: bash
+        run: node tools/prueba-windows.mjs archivos/*-setup.exe prueba.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -83,7 +95,7 @@ jobs:
   publicar:
     name: Publicar
     if: github.ref_type == 'tag'
-    needs: [pruebas, instalador]
+    needs: [pruebas, prueba-instalador]
     runs-on: ubuntu-latest
     permissions:
       contents: write
