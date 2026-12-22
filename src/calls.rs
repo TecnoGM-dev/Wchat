@@ -1,5 +1,6 @@
-// Llamadas de voz: señalización y audio con whatsapp-rust (feature `voip`). Cada cuenta (perfil)
+// Llamadas y videollamadas: señalización y audio con whatsapp-rust (feature `voip`). Cada cuenta (perfil)
 // tiene sus propias llamadas, y el registro de llamadas se guarda en la carpeta de esa cuenta.
+// El video pasa por `video.rs`.
 //
 // De dónde sale el registro:
 // - Las de esta copia, al terminar.
@@ -18,7 +19,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_notification::NotificationExt;
 use whatsapp_rust::prelude::*;
 use whatsapp_rust::protobuf::Enumeration;
-use whatsapp_rust::voip::CallHandle;
+use whatsapp_rust::voip::{CallEvent, CallHandle, VideoUpgradeToken};
 use whatsapp_rust::wacore::types::call::{CallAction, IncomingCall, MissedCall, MissedReason};
 use whatsapp_rust::wacore::types::events::{Event, EventHandler, EventInterest, EventKind, Subscription};
 use whatsapp_rust::wacore::voip_control::CallPhase;
@@ -29,6 +30,7 @@ use whatsapp_rust::{AppStateResyncMode, RawNodeLease, WAPatchName};
 use crate::audio;
 use crate::perfiles::{Perfiles, WaState};
 use crate::prefs::sin_dispositivo;
+use crate::video::{self, EstadoVideo, Puente};
 
 /// Llamada en curso (saliente o entrante ya aceptada).
 pub struct ActiveCall {
@@ -37,6 +39,13 @@ pub struct ActiveCall {
     pub incoming: bool,
     pub connected_at: Option<Instant>,
     pub muted: bool,
+    /// Por donde pasa el video (también en las de voz, por si se enciende la cámara).
+    pub video: Arc<Puente>,
+    pub estado: EstadoVideo,
+    /// Hubo video en algún momento, para el registro.
+    pub fue_video: bool,
+    /// La otra persona pidió pasar a video: con esto se le acepta.
+    pub pedido: Option<VideoUpgradeToken>,
 }
 
 /// Estado de llamadas de una cuenta (guardado en `WaState`).
@@ -53,6 +62,12 @@ pub struct CallSnapshot {
     pub peer: Option<String>,
     pub muted: bool,
     pub elapsed_ms: u64,
+    /// Está sonando una llamada en esta cuenta, aunque haya otra en curso.
+    pub sonando: bool,
+    /// La que suena es una videollamada (de una persona; las de grupo se contestan con voz).
+    pub video: bool,
+    #[serde(flatten)]
+    pub estado: EstadoVideo,
 }
 
 /// Una llamada del registro. `ts` es cuando empezó.
@@ -169,6 +184,9 @@ fn snapshot(perfil: &str, st: &CallState) -> CallSnapshot {
             peer: Some(a.peer.clone()),
             muted: a.muted,
             elapsed_ms: a.connected_at.map(|t| t.elapsed().as_millis() as u64).unwrap_or(0),
+            sonando: st.incoming.is_some(),
+            video: false,
+            estado: a.estado,
         };
     }
     if let Some(inc) = &st.incoming {
@@ -176,6 +194,8 @@ fn snapshot(perfil: &str, st: &CallState) -> CallSnapshot {
             perfil: perfil.into(),
             phase: "incoming".into(),
             peer: Some(quien_llama(inc)),
+            sonando: true,
+            video: con_camara(inc),
             ..Default::default()
         };
     }
@@ -507,13 +527,13 @@ fn client_of(wa: &WaState) -> Result<Arc<Client>, String> {
     wa.cliente().ok_or_else(|| "Todavía no estás conectado".to_string())
 }
 
-/// Vigila la llamada: marca cuándo hay audio y registra la llamada al terminar.
+/// Vigila la llamada: marca cuándo hay audio, sigue el estado del video y registra la llamada al terminar.
 fn spawn_monitor(app: AppHandle, wa: Arc<WaState>) {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(Duration::from_millis(300)).await;
             let mut changed = false;
-            let finished: Option<CallLogRow> = {
+            let finished: Option<(CallLogRow, bool)> = {
                 let Ok(mut st) = wa.calls.lock() else { return };
                 let Some(a) = st.active.as_mut() else { return };
                 let ended = matches!(a.handle.phase(), Some(CallPhase::Ended) | None);
@@ -522,6 +542,7 @@ fn spawn_monitor(app: AppHandle, wa: Arc<WaState>) {
                         a.connected_at = Some(Instant::now());
                         changed = true;
                     }
+                    changed |= a.revisar_video();
                     None
                 } else {
                     let duration = a.connected_at.map(|t| t.elapsed().as_secs()).unwrap_or(0);
@@ -537,13 +558,18 @@ fn spawn_monitor(app: AppHandle, wa: Arc<WaState>) {
                             (false, false) => "sin_respuesta",
                         }
                         .into(),
+                        video: a.fue_video,
                         ..Default::default()
                     };
+                    a.video.apagar();
+                    if let Some(r) = a.video.resumen() {
+                        crate::registro::anotar(format!("[{}] video de la llamada: {r}", wa.id));
+                    }
                     st.active = None;
-                    Some(row)
+                    Some((row, st.incoming.is_some()))
                 }
             };
-            if let Some(row) = finished {
+            if let Some((row, sonando)) = finished {
                 registrar(&app, &wa, vec![row.clone()]);
                 let _ = app.emit(
                     "call-state",
@@ -551,8 +577,9 @@ fn spawn_monitor(app: AppHandle, wa: Arc<WaState>) {
                         perfil: wa.id.clone(),
                         phase: "ended".into(),
                         peer: Some(row.peer.clone()),
-                        muted: false,
                         elapsed_ms: row.duration_secs * 1000,
+                        sonando,
+                        ..Default::default()
                     },
                 );
                 return;
@@ -564,12 +591,60 @@ fn spawn_monitor(app: AppHandle, wa: Arc<WaState>) {
     });
 }
 
-fn begin_call(app: &AppHandle, wa: &Arc<WaState>, handle: CallHandle, peer: String, incoming: bool) {
+impl ActiveCall {
+    /// Pone al día el estado del video según la librería. Devuelve si cambió.
+    fn revisar_video(&mut self) -> bool {
+        let ahora = EstadoVideo::de(&self.handle);
+        self.fue_video |= ahora.hay_video();
+        std::mem::replace(&mut self.estado, ahora) != ahora
+    }
+}
+
+fn begin_call(app: &AppHandle, wa: &Arc<WaState>, handle: CallHandle, peer: String, incoming: bool, video: Arc<Puente>) {
+    escuchar_avisos(app.clone(), wa.clone(), &handle, video.clone());
     if let Ok(mut st) = wa.calls.lock() {
-        st.active = Some(ActiveCall { handle, peer, incoming, connected_at: None, muted: false });
+        let mut a = ActiveCall {
+            handle,
+            peer,
+            incoming,
+            connected_at: None,
+            muted: false,
+            video,
+            estado: EstadoVideo::default(),
+            fue_video: false,
+            pedido: None,
+        };
+        a.revisar_video();
+        st.active = Some(a);
     }
     emit_state(app, wa);
     spawn_monitor(app.clone(), wa.clone());
+}
+
+/// Lo que la librería avisa durante la llamada: qué necesita del video, cómo está la red y qué hace la otra persona.
+fn escuchar_avisos(app: AppHandle, wa: Arc<WaState>, handle: &CallHandle, video: Arc<Puente>) {
+    let Some(mut avisos) = handle.take_events() else { return };
+    let id = handle.call_id().to_string();
+    tauri::async_runtime::spawn(async move {
+        while let Ok(aviso) = avisos.recv().await {
+            match aviso {
+                CallEvent::VideoKeyframeNeeded => video.pedir_clave(),
+                CallEvent::OutboundMediaDropped { video_access_units, .. } if video_access_units > 0 => video.atasco(),
+                CallEvent::RtcpReceived { reports_video: true, report_blocks, .. } => video.informe(&report_blocks),
+                CallEvent::PeerVideoStateChanged { state, upgrade_token, .. } => {
+                    {
+                        let Ok(mut st) = wa.calls.lock() else { return };
+                        let Some(a) = st.active.as_mut().filter(|a| a.handle.call_id() == id) else { return };
+                        a.pedido = upgrade_token.filter(|_| state.is_upgrade_request());
+                        a.revisar_video();
+                    }
+                    emit_state(&app, &wa);
+                }
+                CallEvent::MediaSetupFailed(e) => crate::registro::anotar(format!("[{}] llamada sin conexión: {e}", wa.id)),
+                _ => {}
+            }
+        }
+    });
 }
 
 /// Escucha las señales de llamada tal como llegan. La librería no cuenta por qué terminó una llamada que llega ya
@@ -751,14 +826,20 @@ fn es_video(call: &IncomingCall) -> bool {
     matches!(call.action, CallAction::Offer { is_video: true, .. })
 }
 
+/// ¿Se puede contestar con video? Las de grupo se contestan solo con voz.
+fn con_camara(call: &IncomingCall) -> bool {
+    es_video(call) && call.group.is_none() && !matches!(call.action, CallAction::Offer { group_jid: Some(_), .. })
+}
+
 /// Llamada entrante recibida desde la librería: se guarda y se avisa a la interfaz.
 fn on_incoming(app: &AppHandle, wa: &WaState, call: IncomingCall) {
     let peer = quien_llama(&call);
+    let (de_video, video) = (es_video(&call), con_camara(&call));
     if let Ok(mut st) = wa.calls.lock() {
         st.incoming = Some(Arc::new(call));
     }
     emit_state(app, wa);
-    let _ = app.emit("call-incoming", serde_json::json!({ "perfil": wa.id, "peer": peer }));
+    let _ = app.emit("call-incoming", serde_json::json!({ "perfil": wa.id, "peer": peer, "video": video }));
     if !app.state::<Perfiles>().avisos.load(Ordering::Relaxed) {
         return;
     }
@@ -770,7 +851,7 @@ fn on_incoming(app: &AppHandle, wa: &WaState, call: IncomingCall) {
     let _ = app
         .notification()
         .builder()
-        .title("Llamada entrante")
+        .title(if de_video { "Videollamada entrante" } else { "Llamada entrante" })
         .body(cuerpo)
         .show();
 }
@@ -790,9 +871,6 @@ pub async fn call_start(
     chat: String,
     video: bool,
 ) -> Result<(), String> {
-    if video {
-        return Err("Las videollamadas llegarán en una versión posterior".into());
-    }
     let wa = state.cuenta(&perfil)?;
     {
         let st = wa.calls.lock().map_err(|_| "estado bloqueado".to_string())?;
@@ -802,16 +880,20 @@ pub async fn call_start(
     }
     let client = client_of(&wa)?;
     let jid: Jid = chat.parse().map_err(|e| format!("destino inválido: {e:?}"))?;
+    if video && !jid.is_pn() && !jid.is_lid() {
+        return Err("Las videollamadas son de una persona a otra".into());
+    }
     let mic = audio::start_mic()?;
     let spk = audio::start_speaker()?;
-    let handle = client
-        .voip()
-        .call(&jid)
-        .audio_opus(mic, spk)
-        .start()
-        .await
-        .map_err(|e| e.to_string())?;
-    begin_call(&app, &wa, handle, chat, false);
+    let puente = Arc::new(Puente::default());
+    let voip = client.voip();
+    let mut llamada = voip.call(&jid).audio_opus(mic, spk);
+    if video {
+        let (camara, pantalla) = puente.extremos();
+        llamada = llamada.video(camara, pantalla);
+    }
+    let handle = llamada.start().await.map_err(|e| e.to_string())?;
+    begin_call(&app, &wa, handle, chat, false, puente);
     Ok(())
 }
 
@@ -821,23 +903,90 @@ fn tomar_entrante(wa: &WaState) -> Result<Arc<IncomingCall>, String> {
     st.incoming.take().ok_or_else(|| "No hay llamadas entrantes".to_string())
 }
 
+/// Cuelga la llamada en curso, en la cuenta que sea: el micrófono y la cámara son de una sola a la vez.
+async fn colgar_la_actual(perfiles: &Perfiles) {
+    for wa in perfiles.todos() {
+        let activa = |wa: &WaState| wa.calls.lock().ok().and_then(|st| st.active.as_ref().map(|a| a.handle.clone()));
+        let Some(h) = activa(&wa) else { continue };
+        let _ = h.terminate().await;
+        // Quien la vigila la anota en el registro y la quita.
+        for _ in 0..10 {
+            if activa(&wa).is_none() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+}
+
+/// Contesta la llamada que suena. En una videollamada, `camara` dice si se contesta con la cámara encendida; apagada,
+/// de todos modos se ve a la otra persona.
 #[tauri::command]
-pub async fn call_accept(app: AppHandle, state: State<'_, Perfiles>, perfil: String) -> Result<(), String> {
+pub async fn call_accept(app: AppHandle, state: State<'_, Perfiles>, perfil: String, camara: bool) -> Result<(), String> {
     let wa = state.cuenta(&perfil)?;
     let inc = tomar_entrante(&wa)?;
     let client = client_of(&wa)?;
+    colgar_la_actual(&state).await;
     let mic = audio::start_mic()?;
     let spk = audio::start_speaker()?;
     let peer = quien_llama(&inc);
-    let handle = client
-        .voip()
-        .accept(&inc)
-        .audio_opus(mic, spk)
-        .start()
-        .await
-        .map_err(|e| e.to_string())?;
-    begin_call(&app, &wa, handle, peer, true);
+    let puente = Arc::new(Puente::default());
+    let voip = client.voip();
+    let mut llamada = voip.accept(&inc).audio_opus(mic, spk);
+    let video = con_camara(&inc);
+    if video {
+        let (lente, pantalla) = puente.extremos();
+        llamada = llamada.video(lente, pantalla);
+    }
+    let handle = llamada.start().await.map_err(|e| e.to_string())?;
+    if video && !camara {
+        puente.apagar();
+        if let Err(e) = handle.stop_video().await {
+            crate::registro::anotar(format!("[{}] no se avisó que la cámara está apagada: {e}", wa.id));
+        }
+    }
+    begin_call(&app, &wa, handle, peer, true, puente);
     Ok(())
+}
+
+/// Enciende o apaga nuestra cámara en la llamada. En una de voz, encenderla le pide a la otra persona pasar a video.
+#[tauri::command]
+pub async fn call_video(app: AppHandle, state: State<'_, Perfiles>, perfil: String, encender: bool) -> Result<(), String> {
+    let wa = state.cuenta(&perfil)?;
+    poner_camara(&app, &wa, encender).await
+}
+
+async fn poner_camara(app: &AppHandle, wa: &WaState, encender: bool) -> Result<(), String> {
+    let (handle, puente, pedido) = {
+        let mut st = wa.calls.lock().map_err(|_| "estado bloqueado".to_string())?;
+        let a = st.active.as_mut().ok_or("No hay una llamada activa")?;
+        (a.handle.clone(), a.video.clone(), a.pedido.take())
+    };
+    let hecho = if encender {
+        video::encender(&handle, &puente, pedido).await
+    } else {
+        puente.apagar();
+        handle.stop_video().await
+    };
+    if let Some(a) = wa.calls.lock().map_err(|_| "estado bloqueado".to_string())?.active.as_mut() {
+        a.revisar_video();
+    }
+    emit_state(app, wa);
+    hecho.map_err(|e| e.to_string())
+}
+
+/// La ventana se cerró y la app sigue junto al reloj: la llamada continúa, pero sin cámara, porque ya no se ve que está
+/// encendida.
+pub fn al_ocultar(app: &AppHandle) {
+    app.state::<video::Prueba>().poner(false);
+    for wa in app.state::<Perfiles>().todos() {
+        if wa.calls.lock().is_ok_and(|st| st.active.as_ref().is_some_and(|a| a.estado.camara)) {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = poner_camara(&app, &wa, false).await;
+            });
+        }
+    }
 }
 
 #[tauri::command]

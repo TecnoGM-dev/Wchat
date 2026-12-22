@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 use whatsapp_rust::prelude::*;
@@ -43,6 +44,7 @@ mod registro;
 mod search;
 mod stickers;
 mod store;
+mod video;
 mod voice;
 
 use perfiles::{ListaPerfiles, Perfiles, WaState};
@@ -1672,6 +1674,12 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        // La cámara solo la pide nuestra página, y solo al hacer una videollamada o probarla: no hace falta otra pregunta.
+        // Quién puede usarla se sigue decidiendo en la privacidad de Windows.
+        .on_permission_request(|_, permiso| match permiso {
+            PermissionKind::Camera => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
         .setup(move |app| {
             register_app_id();
 
@@ -1685,6 +1693,7 @@ fn main() {
             registro::anotar(format!("inicio de la versión {} con {} cuentas", env!("CARGO_PKG_VERSION"), cuentas.len()));
             app.manage(perfiles);
             app.manage(actualizaciones::Actualizaciones::new());
+            app.manage(video::Prueba::default());
 
             if !test_notify {
                 if let Err(e) = fondo::crear_bandeja(app.handle()) {
@@ -1765,8 +1774,13 @@ fn main() {
             calls::call_reject,
             calls::call_hangup,
             calls::call_mute,
+            calls::call_video,
             calls::call_log,
             calls::llamadas_sincronizar,
+            video::video_enviar,
+            video::video_recibir,
+            video::video_clave,
+            video::video_prueba,
             acciones::marcar_leido,
             acciones::marcar_reproducido,
             acciones::pedir_historial,

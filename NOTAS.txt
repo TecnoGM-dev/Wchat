@@ -1,3 +1,3 @@
-• Respuestas rápidas de tu cuenta de empresa: las que tienes en tu teléfono aparecen con el botón del rayo y al escribir /, con la etiqueta «Empresa». Puedes crearlas, editarlas y borrarlas aquí, y también cambian en el teléfono.
-• Buscar un número que no tienes guardado: escríbelo en la búsqueda (con 10 dígitos basta, la lada +52 se pone sola) y haz clic o pulsa Enter para abrir el chat. También funciona en «Nuevo chat».
-• La búsqueda ahora muestra chats y contactos por nombre o número, además de los mensajes.
+• Videollamadas: llama con video desde el chat, contesta con cámara o sin ella y enciéndela o apágala cuando quieras. También puedes pasar una llamada de voz a video.
+• En Configuración puedes elegir la cámara y probarla antes de llamar: ves la imagen como le llegará a la otra persona.
+• Si contestas una llamada mientras estás en otra, la primera se cuelga. Antes se quedaba abierta con el micrófono encendido.

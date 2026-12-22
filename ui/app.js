@@ -18,6 +18,9 @@
     menu: '<circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.6-4.6"/>',
     video: '<rect x="3" y="7" width="12.5" height="10" rx="2.2"/><path d="M15.5 11.2l5.2-3v7.6l-5.2-3"/>',
+    videoOff: '<rect x="3" y="7" width="12.5" height="10" rx="2.2"/><path d="M15.5 11.2l5.2-3v7.6l-5.2-3"/><path d="M3.5 3.5l17 17"/>',
+    cambiar: '<path d="M4 8.5h11.5M12.5 5.5l3 3-3 3M20 15.5H8.5M11.5 12.5l-3 3 3 3"/>',
+    girar: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4.2h-4.2"/>',
     voice: '<path d="M5.2 3.8h3.6l1.9 4.9-2.3 1.6a11.4 11.4 0 0 0 5.3 5.3l1.6-2.3 4.9 1.9v3.6a2 2 0 0 1-2.1 2A16.9 16.9 0 0 1 3.2 5.9a2 2 0 0 1 2-2.1z"/>',
     emoji: '<circle cx="12" cy="12" r="9"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>',
     attach: '<path d="M8.5 12.6l6.6-6.6a3.6 3.6 0 0 1 5.1 5.1l-8.2 8.2a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6"/>',
@@ -620,6 +623,7 @@
     $('#btn-new').title = v === 'status' ? 'Agregar estado' : 'Nuevo chat';
     $('#btn-new').innerHTML = ico(v === 'status' ? 'plus' : 'newchat');
     if (v === 'calls') loadCalls();
+    if (v === 'settings') listarCamaras(); else terminarPrueba();
     if (v === 'status') cargarEstados();
     if (v === 'channels') cargarCanales();
     if (v !== 'status' && S.visor) cerrarVisorEstados();
@@ -3949,8 +3953,9 @@
     const esCanal = chat.endsWith('@newsletter');
     $('#composer').hidden = esCanal;
     $('#solo-admins').hidden = !esCanal;
-    $('#btn-voice').hidden = esCanal;
-    $('#btn-video').hidden = esCanal;
+    // Las llamadas son de una persona a otra.
+    $('#btn-voice').hidden = esCanal || isGroup(chat);
+    $('#btn-video').hidden = esCanal || isGroup(chat);
     paintHeader();
     mostrarArchivos(false);
     if (S.infoOpen) { renderInfo(); cargarConteoArchivos(); }
@@ -4165,65 +4170,248 @@
 
   // ---------- llamadas ----------
   function callIsActive() { return S.call.phase !== 'idle'; }
+  const enLlamada = () => ['outgoing', 'connecting', 'connected'].includes(S.call.phase);
 
   function paintCall() {
-    const c = S.call;
-    if (c.phase === 'idle') { $('#call').hidden = true; clearInterval(S.callTimer); return; }
-    $('#call').hidden = false;
+    const c = S.call, caja = $('#call');
+    clearInterval(S.callTimer);
+    // Mientras suena basta el recuadro de la esquina, que tiene los botones para contestar.
+    if (c.phase === 'idle' || c.phase === 'incoming') { caja.hidden = true; return; }
+    caja.hidden = false;
     if (!$('#visor').hidden) cerrarVisor();
+    const hablando = c.phase === 'connected', video = c.phase !== 'ended' && !!(c.camara || c.video_otro);
+    const imagen = hablando && !!c.video_otro && V.imagen;
+    caja.classList.toggle('con-video', video);
+    caja.classList.toggle('con-camara', video && !!c.camara);
+    caja.classList.toggle('con-imagen', imagen);
     $('#call-name').textContent = nameOf(c.peer || S.current || '');
     const av = $('#call-avatar');
     av.className = 'avatar xl';
     av.innerHTML = ico('user');
-    const phaseTxt = { outgoing: 'Llamando…', incoming: 'Llamada entrante', connecting: 'Conectando…', connected: '', ended: 'Llamada finalizada' }[c.phase] || '';
-    $('#call-phase').textContent = c.phase === 'connected' ? durTxt(Math.floor((Date.now() - S.callSince) / 1000)) : phaseTxt;
-    const mute = $('#call-mute');
-    mute.className = 'round' + (c.muted ? ' on' : '');
-    mute.innerHTML = ico(c.muted ? 'mute' : 'unmute');
+    const fase = () => {
+      $('#call-phase').textContent = hablando ? durTxt(Math.floor((Date.now() - S.callSince) / 1000))
+        : { outgoing: 'Llamando…', connecting: 'Conectando…', ended: 'Llamada finalizada' }[c.phase] || '';
+    };
+    fase();
+    if (hablando) S.callTimer = setInterval(fase, 1000);
+    $('#call-aviso').textContent = c.espera_video ? 'Esperando a que acepte el video…' : hablando && video && !c.video_otro ? 'Tiene la cámara apagada' : '';
+    $('#call-pide').hidden = !c.pide_video || V.ahoraNo;
+    const boton = (id, visible, icono, titulo, on) => {
+      const b = $(id);
+      b.hidden = !visible;
+      b.className = 'round' + (on ? ' on' : '');
+      b.innerHTML = ico(icono);
+      b.title = titulo;
+    };
+    boton('#call-mute', true, c.muted ? 'mute' : 'unmute', c.muted ? 'Activar el micrófono' : 'Silenciar', c.muted);
+    boton('#call-cam', hablando && !isGroup(c.peer || ''), video && !c.camara ? 'videoOff' : 'video', c.camara ? 'Apagar la cámara' : video ? 'Encender la cámara' : 'Pasar a videollamada', video && !c.camara);
+    boton('#call-cambiar', video && c.camara && V.varias, 'cambiar', 'Cambiar de cámara');
+    boton('#call-girar', imagen, 'girar', 'Girar la imagen');
     $('#call-hang').innerHTML = ico('hang');
-    clearInterval(S.callTimer);
-    if (c.phase === 'connected') {
-      S.callTimer = setInterval(() => {
-        $('#call-phase').textContent = durTxt(Math.floor((Date.now() - S.callSince) / 1000));
-      }, 1000);
-    }
   }
 
   function applyCallState(st) {
-    const prev = S.call.phase;
+    if (S.incoming && S.incoming.perfil === st.perfil && !st.sonando) quitarEntrante();
+    // Con varias cuentas, lo que pase en otra no tapa la llamada en la que se está.
+    if (enLlamada() && st.perfil !== S.call.perfil) return;
+    const prev = S.call;
     S.call = st;
-    if (st.phase === 'connected' && prev !== 'connected') S.callSince = Date.now() - (st.elapsed_ms || 0);
-    if (st.phase === 'ended' || st.phase === 'idle') {
-      S.incoming = null;
-      $('#incoming').hidden = true;
-      setTimeout(() => { if (S.call.phase === 'ended') { S.call = { phase: 'idle' }; paintCall(); } }, 1600);
-    }
+    if (st.phase === 'connected' && prev.phase !== 'connected') S.callSince = Date.now() - (st.elapsed_ms || 0);
+    if (st.phase === 'ended') setTimeout(() => { if (S.call.phase === 'ended') { S.call = { phase: 'idle' }; paintCall(); } }, 1600);
+    if (st.video_otro !== prev.video_otro) V.imagen = false;
+    if (!st.pide_video) V.ahoraNo = false;
+    if (prev.espera_video && st.phase === 'connected' && !st.camara) toast('No aceptó pasar a videollamada');
+    ajustarVideo();
     paintCall();
   }
 
   async function startCall(video, chat = S.current) {
     if (!chat) return;
-    if (callIsActive()) { toast('Ya hay una llamada en curso'); return; }
-    if (video) {
-      const voz = await confirmar('Wchat todavía no puede hacer videollamadas: la conexión que usa solo transmite video ya codificado y no trae cámara ni decodificador de video. ¿Quieres hacer una llamada de voz?', 'Llamada de voz');
-      if (!voz) return;
-    }
+    if (callIsActive() || V.ocupada) { toast('Ya hay una llamada en curso'); return; }
+    const perfil = S.perfil;
+    let estado = null;
+    V.ocupada = true;
     try {
-      await api('call_start', { chat, video: false });
-      applyCallState({ phase: 'outgoing', perfil: S.perfil, peer: chat, muted: false });
+      // La cámara se abre antes de marcar: si no se puede, todavía se está a tiempo de llamar con voz.
+      if (video) {
+        const falla = await abrirCamara().then(() => '', (e) => e.message);
+        if (falla && !(await confirmar(falla + ' ¿Quieres hacer una llamada de voz?', 'Llamada de voz'))) return;
+        video = !falla;
+      }
+      await invoke('call_start', { perfil, chat, video });
+      estado = await invoke('call_state', { perfil });
     } catch (e) {
       toast(String(e));
+    } finally {
+      V.ocupada = false;
+      applyCallState(estado || S.call);
     }
   }
 
   function showIncoming(inc) {
     S.incoming = inc;
     $('#in-name').textContent = nameOf(inc.peer);
+    $('#in-tipo').textContent = inc.video ? 'Videollamada entrante' : 'Llamada entrante';
     $('#in-avatar').className = 'avatar';
     $('#in-avatar').innerHTML = ico('user');
+    $('#in-video').hidden = !inc.video;
+    $('#in-video').innerHTML = ico('video');
     $('#in-accept').innerHTML = ico('accept');
+    $('#in-accept').title = inc.video ? 'Contestar sin cámara' : 'Contestar';
     $('#in-decline').innerHTML = ico('hang');
     $('#incoming').hidden = false;
+  }
+
+  function quitarEntrante() {
+    S.incoming = null;
+    $('#incoming').hidden = true;
+  }
+
+  async function contestar(camara) {
+    if (!S.incoming) return;
+    const { perfil, peer } = S.incoming;
+    quitarEntrante();
+    // Si había otra llamada, Rust la cuelga; aquí se suelta su video.
+    S.call = { phase: 'idle' };
+    ajustarVideo();
+    applyCallState({ phase: 'connecting', perfil, peer });
+    // La cámara se abre sola al llegar el estado de la llamada: contestar no espera a que arranque.
+    try { await invoke('call_accept', { perfil, camara }); } catch (e) {
+      toast(String(e));
+      applyCallState(await invoke('call_state', { perfil }).catch(() => ({ phase: 'idle', perfil })));
+    }
+  }
+
+  // ---------- video de la llamada ----------
+  // Rust dice si nuestra cámara y la de la otra persona están encendidas. Aquí se abre y se cierra la cámara según eso,
+  // para que nunca quede encendida sin que se vea.
+  const V = { camara: null, abriendo: null, envio: null, recibo: null, ocupada: false, imagen: false, varias: false, ahoraNo: false };
+
+  function abrirCamara() {
+    if (V.camara) return Promise.resolve();
+    if (!V.abriendo) {
+      terminarPrueba();
+      V.abriendo = WVideo.abrirCamara().then(async (camara) => {
+        V.camara = camara;
+        $('#call-yo').srcObject = camara;
+        V.varias = (await WVideo.camaras()).length > 1;
+      }).finally(() => { V.abriendo = null; });
+    }
+    return V.abriendo;
+  }
+
+  function dejarDeMandar() {
+    if (V.envio) V.envio.parar();
+    V.envio = null;
+  }
+
+  function cerrarCamara() {
+    dejarDeMandar();
+    if (V.camara) V.camara.getTracks().forEach((t) => t.stop());
+    V.camara = null;
+    $('#call-yo').srcObject = null;
+  }
+
+  function ajustarVideo() {
+    const c = S.call, hablando = c.phase === 'connected', viva = enLlamada();
+    const encendida = viva && !!c.camara;
+    if (encendida && !V.camara && !V.ocupada) {
+      abrirCamara().then(() => { ajustarVideo(); paintCall(); }, (e) => { toast(e.message); ponerCamara(false); });
+    }
+    if (!encendida && !V.ocupada) cerrarCamara();
+    // Mientras suena o falta que acepte el video no hay a quién mandárselo.
+    if (encendida && hablando && !c.espera_video && V.camara) {
+      if (!V.envio) V.envio = WVideo.enviar(V.camara, c.perfil, (motivo) => { V.envio = null; if (motivo) { toast(motivo); ponerCamara(false); } });
+    } else dejarDeMandar();
+    if (hablando && c.video_otro && !V.recibo) {
+      V.recibo = WVideo.recibir(c.perfil, $('#call-otro'), () => { if (!V.imagen) { V.imagen = true; paintCall(); } });
+    }
+    if (!viva && V.recibo) { V.recibo.parar(); V.recibo = null; }
+  }
+
+  // En una llamada de voz, encender la cámara le pide a la otra persona pasar a videollamada.
+  async function ponerCamara(encender) {
+    if (V.ocupada) return;
+    V.ocupada = true;
+    const { perfil, pide_video: pide } = S.call;
+    try {
+      // Si es la otra persona quien lo pide, espera pocos segundos: primero se acepta y luego se abre la cámara.
+      if (encender && !pide) await abrirCamara();
+      if (!encender) { S.call = { ...S.call, camara: false, espera_video: false }; cerrarCamara(); }
+      await invoke('call_video', { perfil, encender });
+    } catch (e) { toast(e.message || String(e)); }
+    const estado = await invoke('call_state', { perfil }).catch(() => S.call);
+    V.ocupada = false;
+    applyCallState(estado);
+    ajustarVideo();
+  }
+
+  async function otraCamara() {
+    if (V.ocupada || !V.camara) return;
+    V.ocupada = true;
+    const usada = V.camara.getVideoTracks()[0].getSettings().deviceId;
+    try {
+      const lista = await WVideo.camaras();
+      WVideo.elegir(lista[(lista.findIndex((d) => d.deviceId === usada) + 1) % lista.length].deviceId);
+      cerrarCamara();
+      await abrirCamara();
+    } catch (e) { toast(e.message); }
+    V.ocupada = false;
+    ajustarVideo();
+    paintCall();
+  }
+
+  // «Probar cámara»: se ve la imagen como le llegaría a la otra persona, ya comprimida y vuelta a abrir.
+  const AYUDA_CAMARA = 'Así te verá la otra persona. La imagen de la prueba no sale de esta computadora.';
+  let prueba = null;
+
+  async function listarCamaras() {
+    const lista = (await WVideo.camaras()).filter((d) => d.deviceId), sel = $('#set-camara');
+    sel.replaceChildren(new Option('La predeterminada', ''), ...lista.map((d, i) => new Option(d.label || `Cámara ${i + 1}`, d.deviceId)));
+    sel.value = lista.some((d) => d.deviceId === WVideo.elegida()) ? WVideo.elegida() : '';
+  }
+
+  function terminarPrueba(motivo) {
+    $('#cam-estado').textContent = motivo || AYUDA_CAMARA;
+    if (!prueba) return;
+    const { camara, envio, recibo, reloj } = prueba;
+    prueba = null;
+    clearInterval(reloj);
+    envio.parar();
+    recibo.parar();
+    camara.getTracks().forEach((t) => t.stop());
+    invoke('video_prueba', { activa: false }).catch(() => {});
+    $('#cam-lienzo').hidden = true;
+    $('#cam-probar').textContent = 'Probar cámara';
+  }
+
+  async function probarCamara() {
+    if (prueba) { terminarPrueba(); return; }
+    if (callIsActive()) { toast('Termina la llamada para probar la cámara'); return; }
+    const b = $('#cam-probar');
+    b.disabled = true;
+    try {
+      const camara = await WVideo.abrirCamara();
+      await invoke('video_prueba', { activa: true });
+      let antes = 0, segundos = 0;
+      prueba = {
+        camara,
+        envio: WVideo.enviar(camara, '', terminarPrueba),
+        recibo: WVideo.recibir('', $('#cam-lienzo'), () => { $('#cam-lienzo').hidden = false; }),
+        reloj: setInterval(() => {
+          const { ancho, alto, cuadros } = prueba.recibo.info;
+          segundos += 1;
+          if (cuadros) $('#cam-estado').textContent = `${AYUDA_CAMARA} ${ancho}×${alto}, ${cuadros - antes} imágenes por segundo.`;
+          else if (segundos > 5) terminarPrueba('La cámara está encendida, pero no manda imagen.');
+          antes = cuadros;
+        }, 1000),
+      };
+      b.textContent = 'Detener';
+      if (S.view !== 'settings') terminarPrueba();
+      // Los nombres de las cámaras se conocen hasta que se abre alguna.
+      listarCamaras();
+    } catch (e) { terminarPrueba(e.message || String(e)); }
+    b.disabled = false;
   }
 
   const duracionTxt = (seg) => {
@@ -4304,9 +4492,9 @@
       item.addEventListener('click', () => abrirChatCon(r.peer));
       if (!grupo) {
         const btn = el('button', 'icon-btn');
-        btn.innerHTML = ico('voice');
-        btn.title = 'Llamar';
-        btn.addEventListener('click', (ev) => { ev.stopPropagation(); startCall(false, r.peer); });
+        btn.innerHTML = ico(r.video ? 'video' : 'voice');
+        btn.title = r.video ? 'Videollamada' : 'Llamar';
+        btn.addEventListener('click', (ev) => { ev.stopPropagation(); startCall(!!r.video, r.peer); });
         item.appendChild(btn);
       }
       box.appendChild(item);
@@ -5916,6 +6104,11 @@
       saveSettings();
       invoke('set_avisos', { on: S.settings.notify }).catch(() => {});
     });
+    $('#set-camara').addEventListener('change', async (e) => {
+      WVideo.elegir(e.target.value);
+      if (prueba) { terminarPrueba(); await probarCamara(); }
+    });
+    $('#cam-probar').addEventListener('click', probarCamara);
     $('#set-fondo').checked = S.settings.segundoPlano !== false;
     $('#set-fondo').addEventListener('change', (e) => {
       S.settings.segundoPlano = e.target.checked;
@@ -6069,23 +6262,22 @@
       const muted = !S.call.muted;
       try { await invoke('call_mute', { perfil: S.call.perfil || S.perfil, muted }); S.call.muted = muted; paintCall(); } catch (e) { toast(String(e)); }
     });
+    $('#call-cam').addEventListener('click', () => ponerCamara(!S.call.camara));
+    $('#call-cambiar').addEventListener('click', otraCamara);
+    $('#call-girar').addEventListener('click', () => V.recibo.girar());
+    $('#call-pide-si').addEventListener('click', () => ponerCamara(true));
+    $('#call-pide-no').addEventListener('click', () => { V.ahoraNo = true; paintCall(); });
     $('#call-hang').addEventListener('click', async () => {
       try { await invoke('call_hangup', { perfil: S.call.perfil || S.perfil }); } catch (e) { /* ya colgada */ }
-      applyCallState({ phase: 'ended', perfil: S.call.perfil, peer: S.call.peer, muted: false });
+      applyCallState({ ...S.call, phase: 'ended' });
     });
-    $('#in-accept').addEventListener('click', async () => {
-      const perfil = S.incoming ? S.incoming.perfil : S.perfil;
-      try {
-        await invoke('call_accept', { perfil });
-        $('#incoming').hidden = true;
-        applyCallState({ phase: 'connected', perfil, peer: S.incoming ? S.incoming.peer : S.call.peer, muted: false, elapsed_ms: 0 });
-      } catch (e) { toast(String(e)); }
-    });
+    $('#in-accept').addEventListener('click', () => contestar(false));
+    $('#in-video').addEventListener('click', () => contestar(true));
     $('#in-decline').addEventListener('click', async () => {
-      const perfil = S.incoming ? S.incoming.perfil : S.perfil;
-      try { await invoke('call_reject', { perfil }); } catch (e) { /* ignorar */ }
-      $('#incoming').hidden = true;
-      S.incoming = null;
+      if (!S.incoming) return;
+      const { perfil } = S.incoming;
+      quitarEntrante();
+      try { await invoke('call_reject', { perfil }); } catch (e) { /* ya no sonaba */ }
     });
     $('#link-skip').addEventListener('click', () => { showScreen('app'); setView('chats'); });
     $('#btn-more').addEventListener('click', menuChat);
@@ -7101,7 +7293,7 @@
       for (const p of S.perfiles) if (conectada(p.estado)) cargarFotoCuenta(p.id);
       await cambiarPerfil(v.activo);
     } catch (e) { onStatus('error', 'Sin conexión con el servicio'); }
-    try { S.call = await invoke('call_state', { perfil: S.perfil }); paintCall(); } catch (e) { /* sin llamadas aún */ }
+    try { applyCallState(await invoke('call_state', { perfil: S.perfil })); } catch (e) { /* sin llamadas aún */ }
   }
 
   boot();

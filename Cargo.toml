@@ -1,6 +1,6 @@
 [package]
 name = "wchat"
-version = "1.0.7"
+version = "1.1.0"
 edition = "2021"
 
 [build-dependencies]
@@ -26,6 +26,10 @@ open = "5"
 base64 = "0.22"
 sha2 = "0.11"
 semver = "1"
+
+# Simulador de llamadas de la librería, solo para las pruebas.
+[dev-dependencies]
+whatsapp-rust = { version = "0.8.0", features = ["voip", "test-support"] }
 
 # Avisos de Windows con la foto del contacto en círculo (el plugin de avisos no la admite en Windows).
 [target.'cfg(windows)'.dependencies]

@@ -288,6 +288,13 @@
           <button class="ghost-btn" id="sync-contacts" type="button">Sincronizar agenda de contactos</button>
         </section>
         <section class="set-section">
+          <div class="set-title">Videollamadas</div>
+          <label class="setting"><span>Cámara</span><select id="set-camara"></select></label>
+          <canvas id="cam-lienzo" hidden></canvas>
+          <p class="muted small" id="cam-estado"></p>
+          <button class="ghost-btn" id="cam-probar" type="button">Probar cámara</button>
+        </section>
+        <section class="set-section">
           <div class="set-title">Sincronización</div>
           <label class="setting"><span>Seguir sincronizando al cerrar la ventana (ícono junto al reloj)</span><input type="checkbox" id="set-fondo" checked /></label>
           <label class="setting"><span>Abrir al iniciar Windows</span><input type="checkbox" id="set-inicio" /></label>
@@ -318,20 +325,32 @@
 </section>
 
 <div id="call" class="call-overlay" hidden>
+  <canvas id="call-otro"></canvas>
   <div class="call-card glass">
     <div class="avatar xl" id="call-avatar"></div>
     <h2 id="call-name"></h2>
     <p class="muted" id="call-phase"></p>
+    <p class="muted small" id="call-aviso"></p>
+    <div class="call-pide" id="call-pide" hidden>
+      <p>Quiere pasar a videollamada</p>
+      <button class="ghost-btn primary" id="call-pide-si" type="button">Encender cámara</button>
+      <button class="ghost-btn" id="call-pide-no" type="button">Ahora no</button>
+    </div>
     <div class="call-actions">
-      <button class="round" id="call-mute" title="Silenciar"></button>
+      <button class="round" id="call-mute"></button>
+      <button class="round" id="call-cam"></button>
+      <button class="round" id="call-cambiar"></button>
+      <button class="round" id="call-girar"></button>
       <button class="round hang" id="call-hang" title="Colgar"></button>
     </div>
   </div>
+  <video id="call-yo" autoplay muted playsinline></video>
 </div>
 
 <div id="incoming" class="incoming glass" hidden>
   <div class="avatar" id="in-avatar"></div>
-  <div class="in-text"><div class="n" id="in-name"></div><div class="muted small">Llamada entrante</div></div>
+  <div class="in-text"><div class="n" id="in-name"></div><div class="muted small" id="in-tipo"></div></div>
+  <button class="round accept" id="in-video" title="Contestar con video"></button>
   <button class="round accept" id="in-accept" title="Aceptar"></button>
   <button class="round hang" id="in-decline" title="Rechazar"></button>
 </div>
@@ -457,6 +476,7 @@
 <div id="toast" class="toast" hidden></div>
 <div id="fmt-barra" class="fmt-barra glass" role="toolbar" aria-label="Formato" hidden></div>
 <script src="emojis.js"></script>
+<script src="video.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

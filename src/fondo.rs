@@ -80,6 +80,7 @@ pub fn al_cerrar(app: &AppHandle) -> bool {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
     }
+    crate::calls::al_ocultar(app);
     // Con la ventana cerrada se puede instalar una versión nueva sin interrumpir.
     crate::actualizaciones::al_ocultar(app);
     if !AVISADO.swap(true, Ordering::SeqCst) {
