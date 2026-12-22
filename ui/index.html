@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wchat</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<section id="starting" class="screen starting">
+  <div class="spinner"></div>
+  <p id="starting-text">Conectando…</p>
+</section>
+
+<section id="link" class="screen link" hidden>
+  <div class="link-band"></div>
+  <div class="link-card glass">
+    <div class="link-text">
+      <h1>Usa Wchat en tu computadora</h1>
+      <ol>
+        <li>Abre en tu teléfono la app donde tienes tus chats.</li>
+        <li>Toca <b>Menú</b> (⋮) o <b>Ajustes</b> y selecciona <b>Dispositivos vinculados</b>.</li>
+        <li>Toca <b>Vincular un dispositivo</b> y escanea este código QR con tu teléfono.</li>
+      </ol>
+      <p class="muted small">Tus mensajes se guardan solo en este equipo.</p>
+      <button id="link-skip" class="ghost-btn" type="button">Ver mensajes guardados</button>
+    </div>
+    <div class="qr-box">
+      <div id="qr" class="qr"></div>
+      <p id="qr-ttl" class="muted small"></p>
+    </div>
+  </div>
+</section>
+
+<section id="app" class="app glass" hidden>
+  <nav class="rail">
+    <div class="rail-group">
+      <button class="rail-btn active" data-view="chats" title="Chats"></button>
+      <button class="rail-btn" data-view="status" title="Estados"></button>
+      <button class="rail-btn" data-view="channels" title="Canales"></button>
+      <button class="rail-btn" data-view="calls" title="Llamadas"></button>
+    </div>
+    <div class="rail-group rail-bottom">
+      <button class="rail-btn" data-view="settings" title="Configuración"></button>
+      <button class="rail-btn rail-add" id="btn-perfil-add" type="button" title="Agregar cuenta"></button>
+      <div id="perfiles" class="perfiles" aria-label="Cuentas"></div>
+    </div>
+  </nav>
+
+  <aside class="list">
+    <header class="list-head">
+      <h2 id="list-title">Chats</h2>
+      <div class="list-actions">
+        <button class="icon-btn" id="btn-new" title="Nuevo chat"></button>
+        <button class="icon-btn" id="btn-menu" title="Menú"></button>
+      </div>
+    </header>
+    <div class="search"><span class="ico-s"></span><input id="search" placeholder="Buscar o empezar un chat nuevo" autocomplete="off" /></div>
+    <div class="chips" id="chips">
+      <button class="chip active" data-f="all">Todos</button>
+      <button class="chip" data-f="unread">No leídos</button>
+      <button class="chip" data-f="groups">Grupos</button>
+      <button class="chip" data-f="starred">Favoritos</button>
+    </div>
+    <button id="aviso-act" class="aviso-act" type="button" hidden>
+      <span class="aviso-act-ic" id="aviso-act-ic"></span>
+      <span class="aviso-act-tx"><b id="aviso-act-titulo">Actualización lista</b><span>Haz clic para reiniciar y actualizar</span></span>
+    </button>
+    <div id="list-body" class="list-body"></div>
+    <div id="pill" class="pill" hidden></div>
+  </aside>
+
+  <main class="main">
+    <div id="empty" class="empty">
+      <div class="empty-inner">
+        <div class="logo"></div>
+        <h2>Wchat para Windows</h2>
+        <p class="muted">Envía y recibe mensajes y llamadas. Tus conversaciones se guardan solo en este equipo.</p>
+      </div>
+    </div>
+
+    <div id="chat" class="chat" hidden>
+      <div class="chat-main">
+        <header class="chat-head">
+          <div class="avatar sm" id="chat-avatar" title="Información del contacto"></div>
+          <div class="who" id="chat-who" title="Información del contacto"><div class="n" id="chat-name"></div><div class="s" id="chat-sub"></div></div>
+          <button class="icon-btn" id="btn-video" title="Videollamada"></button>
+          <button class="icon-btn" id="btn-voice" title="Llamada"></button>
+          <button class="icon-btn" id="btn-find" title="Buscar en el chat"></button>
+          <button class="icon-btn" id="btn-more" title="Más"></button>
+        </header>
+        <div id="buscar-chat" class="buscar-chat" hidden>
+          <input id="bc-texto" placeholder="Buscar en este chat" autocomplete="off" />
+          <span id="bc-cuenta" class="muted small"></span>
+          <button class="icon-btn" id="bc-arriba" type="button" title="Más antiguo"></button>
+          <button class="icon-btn" id="bc-abajo" type="button" title="Más reciente"></button>
+          <button class="icon-btn" id="bc-cerrar" type="button" title="Cerrar búsqueda"></button>
+        </div>
+        <div id="msgs" class="msgs"></div>
+        <div id="mencion-pop" class="mencion-pop glass" hidden></div>
+        <div id="rapidos-pop" class="rapidos-pop glass" hidden>
+          <div class="rp-cab">
+            <span class="rp-titulo">Mensajes rápidos</span>
+            <button class="icon-btn" type="button" id="rp-nuevo" title="Nuevo mensaje rápido"></button>
+          </div>
+          <input id="rp-buscar" class="rp-buscar" type="search" placeholder="Buscar" autocomplete="off" spellcheck="false" />
+          <div id="rp-lista" class="rp-lista"></div>
+          <p id="rp-vacio" class="rp-vacio" hidden>Todavía no tienes mensajes rápidos. Guarda los textos que mandas seguido y ponlos en la barra con un clic o escribiendo <b>/</b>.</p>
+        </div>
+        <div id="emoji-pop" class="emoji-pop glass" hidden></div>
+        <div id="adjuntar-menu" class="adjuntar-menu glass" hidden>
+          <button type="button" data-a="documento"><span class="am-ic" style="--c:#7c5cff"></span>Documento</button>
+          <button type="button" data-a="media"><span class="am-ic" style="--c:#2f6fdb"></span>Fotos y videos</button>
+          <button type="button" data-a="audio"><span class="am-ic" style="--c:#e8590c"></span>Audio</button>
+          <button type="button" data-a="contacto"><span class="am-ic" style="--c:#0e8fae"></span>Contacto</button>
+          <button type="button" data-a="encuesta"><span class="am-ic" style="--c:#2b8a3e"></span>Encuesta</button>
+        </div>
+        <input type="file" id="archivo-input" multiple hidden />
+        <div id="envio" class="envio" hidden>
+          <header class="envio-cab">
+            <button class="icon-btn" id="envio-cerrar" type="button" title="Cancelar"></button>
+            <div class="envio-titulo"><span id="envio-modo">Enviar a</span> <b id="envio-destino"></b></div>
+          </header>
+          <div id="envio-vista" class="envio-vista"></div>
+          <div class="envio-pie-fila"><textarea id="envio-pie" rows="1" placeholder="Añade un comentario"></textarea></div>
+          <div class="envio-abajo">
+            <div id="envio-lista" class="envio-lista"></div>
+            <button class="send-btn" id="envio-enviar" type="button" title="Enviar"></button>
+          </div>
+        </div>
+        <div id="respuesta" class="respuesta" hidden>
+          <div class="resp-barra"><div class="resp-autor" id="resp-autor"></div><div class="resp-texto" id="resp-texto"></div></div>
+          <button class="icon-btn" id="resp-cerrar" type="button" title="Cancelar respuesta"></button>
+        </div>
+        <form id="composer" class="composer" autocomplete="off">
+          <button class="icon-btn" type="button" id="btn-emoji" title="Emojis"></button>
+          <button class="icon-btn" type="button" id="btn-attach" title="Adjuntar"></button>
+          <button class="icon-btn" type="button" id="btn-rapidos" title="Mensajes rápidos (escribe /)"></button>
+          <div id="campo" class="campo">
+            <div id="campo-fondo" class="campo-fondo" aria-hidden="true"></div>
+            <textarea id="input" rows="1" placeholder="Escribe un mensaje"></textarea>
+          </div>
+          <div id="recbar" class="recbar" hidden>
+            <button class="icon-btn" type="button" id="rec-cancel" title="Eliminar grabación"></button>
+            <span class="rec-dot" id="rec-dot"></span>
+            <button class="icon-btn rec-oir" type="button" id="rec-oir" title="Escuchar lo grabado" hidden></button>
+            <span id="rec-time">0:00</span>
+            <canvas id="rec-onda" class="rec-onda" aria-hidden="true"></canvas>
+            <span id="rec-para"></span>
+            <button class="icon-btn" type="button" id="rec-pausa" title="Pausar"></button>
+          </div>
+          <button class="send-btn" id="send" type="submit" title="Enviar"></button>
+          <button class="send-btn" id="rec-send" type="button" title="Enviar nota de voz" hidden></button>
+        </form>
+        <div id="solo-admins" class="solo-admins" hidden>Solo los administradores del canal pueden publicar mensajes.</div>
+      </div>
+      <aside id="info" class="info" hidden>
+        <header class="info-head"><button class="icon-btn" id="info-close" title="Cerrar"></button><h3 id="info-titulo">Información del contacto</h3></header>
+        <div class="info-body">
+          <div class="info-hero" id="info-hero"></div>
+          <div id="info-extra"></div>
+          <div class="info-card">
+            <div class="info-row" id="info-mute"><span class="ic" id="ic-mute"></span><span class="grow">Notificaciones</span><span class="switch" id="mute-switch"></span></div>
+          </div>
+          <div class="info-card">
+            <div class="info-row" id="info-media"><span class="ic" id="ic-media"></span><span class="grow">Archivos, enlaces y documentos</span><span class="cnt">0</span><span class="ic chev" id="ic-chev1"></span></div>
+            <div class="info-row" id="info-starred"><span class="ic" id="ic-star"></span><span class="grow">Mensajes destacados</span><span class="cnt" id="starred-cnt">0</span><span class="ic chev" id="ic-chev2"></span></div>
+            <div class="info-row" id="info-find"><span class="ic" id="ic-find"></span><span class="grow">Buscar en el chat</span><span class="ic chev" id="ic-chev3"></span></div>
+          </div>
+          <div class="set-title">Etiquetas</div>
+          <div class="info-card" id="labels-card"></div>
+          <div class="info-card">
+            <div class="info-row" id="info-new-label"><span class="ic" id="ic-plus"></span><span class="grow">Crear etiqueta</span></div>
+            <div class="label-form" id="label-form" hidden>
+              <input id="label-name" placeholder="Nombre de la etiqueta" maxlength="32" />
+              <div class="label-colors" id="label-colors"></div>
+              <button class="ghost-btn" id="label-save" type="button">Guardar etiqueta</button>
+            </div>
+          </div>
+          <div class="set-title" id="starred-title" hidden>Destacados en este chat</div>
+          <div id="starred-list" class="starred-list"></div>
+          <div id="info-fin"></div>
+        </div>
+        <div id="info-archivos" class="info-archivos" hidden>
+          <header class="info-head"><button class="icon-btn" id="archivos-volver" title="Volver"></button><h3>Archivos, enlaces y documentos</h3></header>
+          <div class="archivos-tabs" id="archivos-tabs">
+            <button type="button" data-t="media" class="on">Multimedia</button>
+            <button type="button" data-t="docs">Documentos</button>
+            <button type="button" data-t="enlaces">Enlaces</button>
+          </div>
+          <div class="info-body" id="archivos-cuerpo"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="estado-view" class="estado-view" hidden>
+      <div id="estado-vacio" class="empty estado-vacio">
+        <div class="empty-inner">
+          <div class="logo estado-logo"></div>
+          <h2>Comparte actualizaciones de estado</h2>
+          <p class="muted">Comparte fotos, videos y texto que desaparecen después de 24 horas. Haz clic en un contacto para ver sus estados.</p>
+        </div>
+      </div>
+      <div id="visor-estado" class="visor-estado" hidden>
+        <div class="ve-barras" id="ve-barras"></div>
+        <header class="ve-cab">
+          <div class="avatar sm" id="ve-avatar"></div>
+          <div class="ve-quien"><div class="n" id="ve-nombre"></div><div class="s" id="ve-hora"></div></div>
+          <button class="icon-btn" id="ve-pausa" type="button" title="Pausar"></button>
+          <button class="icon-btn" id="ve-cerrar" type="button" title="Cerrar"></button>
+        </header>
+        <button class="ve-nav ve-ant" id="ve-ant" type="button" title="Anterior"></button>
+        <div class="ve-contenido" id="ve-contenido"></div>
+        <button class="ve-nav ve-sig" id="ve-sig" type="button" title="Siguiente"></button>
+        <div class="ve-pie" id="ve-pie" hidden></div>
+        <button class="ve-vistas" id="ve-vistas" type="button" hidden></button>
+        <form class="ve-responder" id="ve-responder" autocomplete="off">
+          <input id="ve-texto" placeholder="Responder…" maxlength="2000" />
+          <button class="icon-btn" id="ve-enviar" type="submit" title="Enviar"></button>
+        </form>
+      </div>
+      <div id="crear-estado" class="crear-estado" hidden>
+        <header class="ce-cab">
+          <button class="icon-btn" id="ce-cerrar" type="button" title="Cerrar"></button>
+          <div class="grow"></div>
+          <button class="icon-btn ce-fuente" id="ce-fuente" type="button" title="Tipo de letra">T</button>
+          <button class="icon-btn" id="ce-color" type="button" title="Color de fondo"></button>
+        </header>
+        <div class="ce-centro"><textarea id="ce-texto" maxlength="700" placeholder="Escribe un estado" rows="4"></textarea></div>
+        <footer class="ce-pie"><span>Tus contactos verán este estado durante 24 horas.</span><button class="enviar-redondo" id="ce-enviar" type="button" title="Publicar"></button></footer>
+      </div>
+      <div id="estado-media" class="crear-estado estado-media" hidden>
+        <header class="ce-cab"><button class="icon-btn" id="em-cerrar" type="button" title="Cerrar"></button><div class="grow"></div></header>
+        <div class="ce-centro" id="em-vista"></div>
+        <footer class="ce-pie"><textarea id="em-pie" rows="1" placeholder="Añade un comentario…" maxlength="700"></textarea><button class="enviar-redondo" id="em-enviar" type="button" title="Publicar"></button></footer>
+      </div>
+      <input type="file" id="estado-input" accept="image/*,video/mp4,video/quicktime" hidden />
+    </div>
+
+    <div id="calls-view" class="page" hidden>
+      <header class="page-head"><h2>Llamadas</h2><button class="icon-btn" id="calls-sync" type="button" title="Sincronizar con el teléfono"></button></header>
+      <div id="calls-body" class="page-body"></div>
+    </div>
+
+    <div id="settings-view" class="page" hidden>
+      <header class="page-head"><h2>Configuración</h2></header>
+      <div class="page-body">
+        <section class="set-section">
+          <div class="set-title">Tema de color</div>
+          <div class="swatches" id="themes"></div>
+          <label class="setting"><span>Color de acento</span><input type="color" id="accent" /></label>
+          <label class="setting"><span>Color de tus burbujas</span><input type="color" id="bubble" /></label>
+          <label class="setting"><span>Color de las burbujas recibidas</span><input type="color" id="bubble-in" /></label>
+          <div class="muestra" aria-hidden="true">
+            <div class="msg-row"><div class="bub"><div class="author" style="color: var(--in-autor-4)">Ana</div>Así se ven los mensajes que recibes, con un <span class="lnk">enlace</span><span class="meta">10:24</span></div></div>
+            <div class="msg-row me"><div class="bub me"><div class="cita"><div class="cita-autor">Ana</div><div class="cita-texto">Así se ven los mensajes que recibes</div></div>Y así los tuyos. El texto se ajusta solo para que siempre se lea<span class="meta">10:25 <svg class="tick read" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 6.6l3.3 3.3L11 3.2"/><path d="M7.6 9.1l.8.8L14.6 3.2"/></svg></span></div></div>
+          </div>
+          <div class="set-title">Fondo del chat</div>
+          <label class="setting" id="fila-velo"><span>Suavizar la foto</span><input type="range" id="velo" min="0" max="85" /></label>
+          <label class="setting" id="fila-dibujos"><span>Dibujos de fondo</span><input type="checkbox" id="set-dibujos" /></label>
+          <div id="walls"></div>
+          <input type="file" id="fondo-input" accept="image/*" hidden />
+        </section>
+        <section class="set-section">
+          <div class="set-title">Vidrio y modo</div>
+          <label class="setting"><span>Opacidad del vidrio</span><input type="range" id="glass-alpha" min="30" max="95" /></label>
+          <label class="setting"><span>Desenfoque</span><input type="range" id="blur" min="0" max="40" /></label>
+          <div class="setting"><span>Modo</span>
+            <div class="segmento" id="modo">
+              <button type="button" data-m="claro">Claro</button>
+              <button type="button" data-m="oscuro">Oscuro</button>
+              <button type="button" data-m="sistema">Según el sistema</button>
+            </div>
+          </div>
+          <button class="ghost-btn" id="reset-theme" type="button">Restablecer colores</button>
+        </section>
+        <section class="set-section">
+          <div class="set-title">Mensajes rápidos</div>
+          <p class="muted small">Textos que mandas seguido. Escribe <b>/</b> en la barra o usa el botón del rayo para ponerlos y editarlos antes de enviar. <span id="set-rapidos-local">Se guardan solo en esta computadora y sirven para todas tus cuentas.</span></p>
+          <div id="set-rapidos" class="set-rapidos"></div>
+          <button class="ghost-btn" id="set-rapido-nuevo" type="button">Nuevo mensaje rápido</button>
+        </section>
+        <section class="set-section">
+          <div class="set-title">Avisos</div>
+          <label class="setting"><span>Avisos de mensajes y llamadas</span><input type="checkbox" id="set-notify" checked /></label>
+          <button class="ghost-btn" id="sync-contacts" type="button">Sincronizar agenda de contactos</button>
+        </section>
+        <section class="set-section">
+          <div class="set-title">Sincronización</div>
+          <label class="setting"><span>Seguir sincronizando al cerrar la ventana (ícono junto al reloj)</span><input type="checkbox" id="set-fondo" checked /></label>
+          <label class="setting"><span>Abrir al iniciar Windows</span><input type="checkbox" id="set-inicio" /></label>
+          <button class="ghost-btn" id="set-anclar" type="button">Anclar a la barra de tareas</button>
+          <p class="muted small">Lo que envíes o leas en el teléfono aparece aquí al momento, y lo de aquí en el teléfono. Con la ventana cerrada los mensajes siguen llegando.</p>
+          <button class="ghost-btn" id="set-salir" type="button">Salir de Wchat</button>
+        </section>
+        <section class="set-section">
+          <div class="set-title">Acerca de</div>
+          <div class="setting"><span>Versión</span><b id="ver-actual">—</b></div>
+          <label class="setting"><span>Actualizar automáticamente al cerrar la ventana</span><input type="checkbox" id="set-actualizar" checked /></label>
+          <p class="muted small" id="ver-estado"></p>
+          <p class="muted small ver-notas" id="ver-notas" hidden></p>
+          <button class="ghost-btn" id="ver-buscar" type="button">Buscar actualizaciones</button>
+          <button class="primary-btn" id="ver-instalar" type="button" hidden>Reiniciar y actualizar</button>
+        </section>
+        <section class="set-section">
+          <div class="set-title">Cuenta</div>
+          <p class="muted small" id="cuenta-info"></p>
+          <button class="ghost-btn" id="set-renombrar" type="button">Renombrar este perfil</button>
+          <button class="ghost-btn" id="set-agregar" type="button">Agregar otra cuenta</button>
+          <button class="ghost-btn danger" id="set-logout" type="button">Cerrar sesión en este equipo</button>
+          <button class="ghost-btn danger" id="set-eliminar" type="button">Eliminar este perfil</button>
+        </section>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div id="call" class="call-overlay" hidden>
+  <div class="call-card glass">
+    <div class="avatar xl" id="call-avatar"></div>
+    <h2 id="call-name"></h2>
+    <p class="muted" id="call-phase"></p>
+    <div class="call-actions">
+      <button class="round" id="call-mute" title="Silenciar"></button>
+      <button class="round hang" id="call-hang" title="Colgar"></button>
+    </div>
+  </div>
+</div>
+
+<div id="incoming" class="incoming glass" hidden>
+  <div class="avatar" id="in-avatar"></div>
+  <div class="in-text"><div class="n" id="in-name"></div><div class="muted small">Llamada entrante</div></div>
+  <button class="round accept" id="in-accept" title="Aceptar"></button>
+  <button class="round hang" id="in-decline" title="Rechazar"></button>
+</div>
+
+<div id="drop" class="drop" hidden><div class="drop-card glass"><div class="drop-ico"></div><div id="drop-text">Suelta para enviar</div></div></div>
+<div id="visor" class="visor" hidden tabindex="-1">
+  <div class="visor-barra">
+    <div class="visor-info">
+      <div id="visor-nombre" class="visor-nombre"></div>
+      <div id="visor-detalle" class="visor-detalle"></div>
+    </div>
+    <div id="visor-zoom" class="visor-zoom" hidden>
+      <button class="icon-btn" id="visor-menos" type="button" title="Alejar (tecla -)"></button>
+      <button class="visor-pct" id="visor-pct" type="button" title="Ajustar a la pantalla (tecla 0)">100 %</button>
+      <button class="icon-btn" id="visor-mas" type="button" title="Acercar (tecla +)"></button>
+    </div>
+    <span class="visor-sep"></span>
+    <button class="icon-btn" id="visor-carpeta" type="button" title="Mostrar en carpeta"></button>
+    <button class="icon-btn" id="visor-abrir" type="button" title="Abrir con la aplicación predeterminada"></button>
+    <button class="icon-btn" id="visor-cerrar" type="button" title="Cerrar (Esc)"></button>
+  </div>
+  <div id="visor-cuerpo" class="visor-cuerpo"></div>
+</div>
+<div id="selector" class="modal" hidden>
+  <div class="modal-card glass selector-card">
+    <header class="sel-cab"><h3 id="sel-titulo">Nuevo chat</h3><button class="icon-btn" id="sel-cerrar" type="button" title="Cerrar"></button></header>
+    <input id="sel-buscar" placeholder="Buscar un nombre o número" autocomplete="off" />
+    <div class="sel-numero-fila" id="sel-numero-fila">
+      <input id="sel-numero" placeholder="O escribe un número, p. ej. 477 123 4567" inputmode="tel" autocomplete="off" />
+      <button class="ghost-btn primary" id="sel-abrir" type="button">Abrir chat</button>
+    </div>
+    <div id="sel-lista" class="sel-lista"></div>
+  </div>
+</div>
+<div id="destacados" class="modal" hidden>
+  <div class="modal-card glass selector-card">
+    <header class="sel-cab"><h3>Mensajes destacados</h3><button class="icon-btn" id="dest-cerrar" type="button" title="Cerrar"></button></header>
+    <div id="dest-lista" class="sel-lista"></div>
+  </div>
+</div>
+<div id="lista-dlg" class="modal" hidden>
+  <div class="modal-card glass">
+    <h3 id="lista-titulo"></h3>
+    <div id="lista-cuerpo" class="sel-lista lista-corta"></div>
+    <div class="modal-actions"><button class="ghost-btn" id="lista-cerrar" type="button">Cerrar</button></div>
+  </div>
+</div>
+<div id="encuesta-dlg" class="modal" hidden>
+  <div class="modal-card glass encuesta-card">
+    <h3>Crear encuesta</h3>
+    <div class="campo-etq">Pregunta</div>
+    <input id="enc-pregunta" placeholder="Haz una pregunta" maxlength="255" autocomplete="off" />
+    <div class="campo-etq">Opciones</div>
+    <div id="enc-opciones" class="enc-opciones"></div>
+    <label class="enc-varias"><input type="checkbox" id="enc-varias" checked /> Permitir varias respuestas</label>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="enc-no" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="enc-si" type="button">Enviar</button>
+    </div>
+  </div>
+</div>
+<div id="grupo-dlg" class="modal" hidden>
+  <div class="modal-card glass grupo-card">
+    <h3>Nuevo grupo</h3>
+    <input id="grupo-nombre" placeholder="Nombre del grupo" maxlength="100" autocomplete="off" />
+    <div id="grupo-elegidos" class="grupo-elegidos"></div>
+    <input id="grupo-buscar" placeholder="Buscar contactos" autocomplete="off" />
+    <div id="grupo-lista" class="sel-lista"></div>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="grupo-no" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="grupo-si" type="button">Crear grupo</button>
+    </div>
+  </div>
+</div>
+<div id="rapido-dlg" class="modal" hidden>
+  <div class="modal-card glass rapido-card" role="dialog" aria-labelledby="rapido-titulo">
+    <h3 id="rapido-titulo">Nuevo mensaje rápido</h3>
+    <label class="rapido-etq" id="rapido-atajo-etq" for="rapido-atajo">Atajo (opcional)</label>
+    <div class="rapido-atajo"><span>/</span><input id="rapido-atajo" maxlength="30" placeholder="saludo" autocomplete="off" spellcheck="false" /></div>
+    <label class="rapido-etq" for="rapido-texto">Mensaje</label>
+    <textarea id="rapido-texto" rows="3" placeholder="Escribe el mensaje. Puedes darle formato: *negrita*, _cursiva_, ~tachado~."></textarea>
+    <label class="rapido-donde" id="rapido-donde" hidden><input type="checkbox" id="rapido-en-cuenta" checked /><span>Guardar en tu cuenta de empresa (también aparece en tu teléfono)</span></label>
+    <p id="rapido-nota" class="muted small rapido-nota" hidden>Es de tu cuenta de empresa: lo que cambies aquí también cambia en tu teléfono.</p>
+    <p id="rapido-error" class="rapido-error" hidden></p>
+    <div class="modal-actions">
+      <button class="ghost-btn danger" id="rapido-borrar" type="button" hidden>Eliminar</button>
+      <span class="grow"></span>
+      <button class="ghost-btn" id="rapido-no" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="rapido-si" type="button">Guardar</button>
+    </div>
+  </div>
+</div>
+<div id="pedir" class="modal" hidden>
+  <div class="modal-card glass">
+    <h3 id="pedir-titulo">Editar</h3>
+    <textarea id="pedir-texto" rows="1"></textarea>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="pedir-no" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="pedir-si" type="button">Guardar</button>
+    </div>
+  </div>
+</div>
+<div id="confirmar" class="modal" hidden>
+  <div class="modal-card glass">
+    <p id="conf-texto"></p>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="conf-no" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="conf-si" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+<div id="perfil-dlg" class="modal" hidden>
+  <div class="modal-card glass" role="dialog" aria-labelledby="perfil-titulo">
+    <h3 id="perfil-titulo">Nueva cuenta</h3>
+    <p class="muted small" id="perfil-ayuda"></p>
+    <input id="perfil-nombre" maxlength="24" placeholder="Nombre, por ejemplo Trabajo" autocomplete="off" />
+    <div class="modal-actions">
+      <button class="ghost-btn" id="perfil-cancelar" type="button">Cancelar</button>
+      <button class="ghost-btn primary" id="perfil-confirmar" type="button">Crear y vincular</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="fmt-barra" class="fmt-barra glass" role="toolbar" aria-label="Formato" hidden></div>
+<script src="emojis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+Lectores de documentos del visor (se cargan solo al abrir un archivo; todo funciona sin internet).
+
+- pdf.js 5.7.284, compilación "legacy" (Mozilla, Apache-2.0): pdfjs/ con su LICENSE.txt.
+  Incluye cmaps, standard_fonts, wasm e iccs de la misma versión, cada uno con su licencia.
+- docx-preview 0.4.1 (Volodymyr Baydalka, Apache-2.0): docx-preview.min.js, docx-preview-LICENSE.txt.
+- JSZip 3.10.1 (Stuart Knightley y otros; se usa bajo MIT): jszip.min.js, jszip-LICENSE.txt.
+- SheetJS Community Edition 0.20.3 (SheetJS LLC, Apache-2.0): xlsx.full.min.js, xlsx-LICENSE.txt.
+
+Copias tal cual de los paquetes publicados (npm y cdn.sheetjs.com), sin cambios salvo quitar
+la línea sourceMappingURL de docx-preview.min.js.
