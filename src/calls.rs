@@ -601,15 +601,14 @@ impl ActiveCall {
 }
 
 fn begin_call(app: &AppHandle, wa: &Arc<WaState>, handle: CallHandle, peer: String, incoming: bool, video: Arc<Puente>) {
-    escuchar_avisos(app.clone(), wa.clone(), &handle, video.clone());
     if let Ok(mut st) = wa.calls.lock() {
         let mut a = ActiveCall {
-            handle,
+            handle: handle.clone(),
             peer,
             incoming,
             connected_at: None,
             muted: false,
-            video,
+            video: video.clone(),
             estado: EstadoVideo::default(),
             fue_video: false,
             pedido: None,
@@ -617,6 +616,8 @@ fn begin_call(app: &AppHandle, wa: &Arc<WaState>, handle: CallHandle, peer: Stri
         a.revisar_video();
         st.active = Some(a);
     }
+    // Ya anotada: los avisos se comparan con la llamada en curso.
+    escuchar_avisos(app.clone(), wa.clone(), &handle, video);
     emit_state(app, wa);
     spawn_monitor(app.clone(), wa.clone());
 }

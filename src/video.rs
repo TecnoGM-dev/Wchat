@@ -221,7 +221,8 @@ impl Lector {
             match nal_unit_type(unidad) {
                 IDR => (completo, imagen) = (true, true),
                 1..=4 => imagen = true,
-                SPS => {
+                // Más corta está dañada: ni siquiera dice el tipo de H.264.
+                SPS if unidad.len() >= 4 => {
                     self.sps = unidad.to_vec();
                     con_sps = true;
                 }
@@ -241,7 +242,7 @@ impl Lector {
         }
         // Un cuadro completo sin su descripción solo sirve si ya se conoce.
         if completo {
-            self.espera = self.sps.len() < 4;
+            self.espera = self.sps.is_empty();
         }
         if self.espera {
             return false;
@@ -529,6 +530,9 @@ mod pruebas {
         assert_eq!(leer(parcial(7), 3), (true, vec![(false, 3, tipo, parcial(7))]));
         // Si ya la trae, no se repite.
         assert_eq!(leer(completo(6), 0), (true, vec![(true, 0, tipo, completo(6))]));
+        // Una dañada no cambia la que se conoce.
+        let danada = [&INICIO[..], &[0x67, 0x42], &parcial(5)].concat();
+        assert_eq!(leer(danada.clone(), 0), (true, vec![(false, 0, tipo, danada)]));
         l.espera = true;
         assert!(!l.preparar(&VideoFrame::new(parcial(5)), &mut Vec::new()));
     }
