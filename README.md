@@ -26,9 +26,28 @@ Las personas, los números y los mensajes que salen en las fotos son inventados.
 
 Para actualizar, baja el instalador nuevo y ábrelo. Se conservan tus cuentas, chats y ajustes.
 
+## Rendimiento
+
+Con **4 cuentas conectadas a la vez**, Wchat usó unas **10 veces menos memoria** que la app oficial de escritorio.
+
+<p align="center">
+  <img src="docs/img/rendimiento.webp" alt="Memoria en uso: Wchat con 4 cuentas conectadas, 41.2 MB; app oficial, 412.5 MB" width="100%">
+</p>
+
+| | Wchat, 4 cuentas | App oficial |
+| --- | --- | --- |
+| **Memoria** | 41.2 MB | 412.5 MB |
+| **Procesos** | 7 | 10 |
+| **Procesador** | 0.1% | 0.1% |
+| **Disco** | 0 MB/s | 0.1 MB/s |
+| **Red** | 0 Mbps | 0 Mbps |
+
+Es una sola medición, con las dos apps al mismo tiempo en la misma computadora y casi sin actividad. Se hizo con la versión 1.0.7. El consumo cambia según tus chats y lo que estés haciendo.
+
 ## Contenido
 
 - [Descargar](#descargar)
+- [Rendimiento](#rendimiento)
 - [Empezar: vincular tu teléfono](#empezar-vincular-tu-teléfono)
 - [Varias cuentas](#varias-cuentas)
 - [La barra y la lista de chats](#la-barra-y-la-lista-de-chats)
